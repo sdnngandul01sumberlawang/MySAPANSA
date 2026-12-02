@@ -3063,7 +3063,7 @@ MO.observe(document.body,{childList:true,subtree:true,characterData:true});
 
 /* ===== Cloud Firebase (Realtime Database), tema lanjutan (Tampilan) ===== */
 /* Firebase Realtime Database sebagai penyimpanan cloud. */
-const CLOUD_DEFAULT={url:'',key:''}; /* ISI url Realtime Database Firebase di sini (sekali) agar semua perangkat otomatis terhubung. key = auth token (opsional). */
+const CLOUD_DEFAULT={url:'https://mysapansa-default-rtdb.asia-southeast1.firebasedatabase.app',key:''}; /* ISI url Realtime Database Firebase di sini (sekali) agar semua perangkat otomatis terhubung. key = auth token (opsional). */
 const SB_LEGACY={url:'https://hvlzduqkksnpevrzasas.supabase.co',key:'sb_publishable_qB-Bmor2wHyFW4zaarcwwA_r7AxtUNp'}; /* hanya untuk migrasi data lama */
 const CK='mysapansa_fb';let CL=(()=>{let c={};try{c=JSON.parse(localStorage.getItem(CK))||{}}catch(e){}if(!c.url&&CLOUD_DEFAULT.url)c={...c,url:CLOUD_DEFAULT.url,key:CLOUD_DEFAULT.key||'',on:true};return c})(),cT=null;
 /* ===== Adapter Firebase Realtime Database (REST). Satu node /kv/<id>; data disimpan sebagai teks JSON (dipecah per blok) agar aman dari aturan kunci Firebase ===== */
