@@ -449,7 +449,7 @@ function aclSel(s){const t=s.dataset.aclT||aclType(s);if(!t)return;s.dataset.acl
  if(A.length==1){if(s.disabled&&s.options.length==1&&s.options[0].value==A[0])return;const prev=s.value;s.innerHTML='<option>'+esc(A[0])+'</option>';s.value=A[0];if(prev!==A[0])s.dispatchEvent(new Event('change',{bubbles:true}));s.disabled=true;s.title='🔒 Terkunci sesuai akun Anda';return}
  [...s.options].forEach(o=>{if(!ACL_BLANK(o)&&!A.includes(o.value))o.remove()})}
 const ACL_OK=/cetak|print|pdf|docx|xlsx|csv|json|tampilkan|lihat|cari|filter|kembali|menu utama|unduh|download|buka link|rekap|dashboard|ekspor|export/i;
-const aclRO=()=>!!me&&me.r=='guru'&&['kep','pnj','tkn'].includes(aclKat(me))&&!['absenguru','umum','profilsaya','perpus'].includes(cur)&&!/^cv_/.test(cur);
+const aclRO=()=>!!me&&me.r=='guru'&&['kep','pnj','tkn'].includes(aclKat(me))&&!['absenguru','umum','profilsaya','perpus','surat','kartu'].includes(cur)&&!/^cv_/.test(cur);
 function aclToast(t){let d=$('#acltoast');if(!d){d=document.createElement('div');d.id='acltoast';d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#92400e;color:#fff;padding:10px 16px;border-radius:10px;z-index:99999;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.3)';document.body.appendChild(d)}d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(()=>d.style.display='none',2500)}
 document.addEventListener('click',e=>{if(!aclRO())return;const t=e.target.closest&&e.target.closest('#view button,#view [data-d],#view [data-a],#view [data-k],#view .bl');if(!t)return;const a=t.dataset.a;if(a=='dw'||a=='pr')return;if(t.tagName=='BUTTON'&&!t.dataset.d&&!a&&!t.dataset.k&&ACL_OK.test((t.textContent||'')+' '+(t.id||'')))return;e.preventDefault();e.stopImmediatePropagation();aclToast('🔒 Akun Anda hanya dapat melihat data pada menu ini.')},true);
 let _aclO=null;
@@ -1649,7 +1649,7 @@ pLab=b=>({k:String(b.Klasifikasi||'').trim()||'---',a:String(b.Pengarang||'').re
 pKode=()=>{let m=0;(DB.data.perpus||[]).forEach(b=>{const n=parseInt(String(b.Kode||'').replace(/\D/g,''));if(n>m)m=n});return'B'+String(m+1).padStart(4,'0')};
 function perpusP(v){
  v.onclick=v.onchange=v.oninput=v.onkeydown=null;
- const rows=DB.data.perpus=DB.data.perpus||[],ed=me.r=='admin'||me.r=='koperasi'||(me.r=='guru'&&/pustaka/i.test(me.jabatan||''));
+ const rows=DB.data.perpus=DB.data.perpus||[],ed=me.r=='admin'||me.r=='koperasi'||me.r=='guru';
  if(!ed&&(PS.t=='tambah'||PS.t=='label'))PS.t='cari';
  const nm=s=>String(s||'').toLowerCase(),ktg=b=>b.Kategori||(String(b.Klasifikasi||'').charAt(0)&&/\d/.test(String(b.Klasifikasi).charAt(0))?String(b.Klasifikasi).charAt(0)+'00':''),lok=b=>b.Rak?esc(b.Rak):'<i>belum diisi</i>',
  flt=()=>{const q=nm(PS.q).trim();return rows.filter(b=>(!PS.kat||ktg(b)==PS.kat)&&(!PS.rak||b.Rak==PS.rak)&&(!q||[b.Judul,b.Pengarang,b.Kode,b.ISBN,b.Penerbit].some(x=>nm(x).includes(q)))).sort((a,b)=>(nm(b.Judul).startsWith(q)?1:0)-(nm(a.Judul).startsWith(q)?1:0)||String(a.Judul||'').localeCompare(String(b.Judul||''),'id'))},
