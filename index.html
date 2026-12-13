@@ -375,13 +375,47 @@ body.glass .mdl-i{background:color-mix(in srgb,var(--card) var(--go,68%),transpa
  .mw input,.mw select,.mw textarea{padding:6px 8px;font-size:14px}
  #mwr{font-size:15px!important;line-height:1.6!important;padding:8px!important;margin-top:8px!important}
 }
+
+/* ===== rev13: tanpa blur bila Liquid Glass mati ===== */
+body:not(.glass) *,body:not(.glass) *::before,body:not(.glass) *::after,body:not(.glass) dialog::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body:not(.glass) .pg-c,body:not(.glass) #login .box{background:var(--card)!important}
+/* ===== rev13: pratinjau realtime ===== */
+.lpv{margin:8px 0;padding:10px;border:1px dashed var(--ln);border-radius:10px;min-width:0}.lpv>small{display:block;margin-bottom:6px}
+.lpvb{display:flex;flex-wrap:wrap;gap:8px;max-height:420px;overflow:auto;align-items:flex-start}
+.lpvb img,.lpvb canvas,.lpvb video{max-width:100%;max-height:300px;border:1px solid var(--ln);background:#fff}
+.lpvb audio{width:100%}.lpvb pre{width:100%;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.lpvb iframe{width:100%;height:300px;border:1px solid var(--ln);background:#fff}
+.lpvd{width:100%;background:#fff;color:#000;padding:10px;font-size:12px;overflow:auto}
+/* ===== rev13: area cetak khusus (sama di semua perangkat) ===== */
+#prt{position:absolute;left:-99999px;top:0;background:#fff;color:#000}
+@media print{
+html.prt-on,html.prt-on body{display:block!important;width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important}
+html.prt-on body>*:not(#prt){display:none!important}
+html.prt-on #prt{position:static!important;left:auto}
+html.prt-on *{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+html.prt-on:not(.prt-bg),html.prt-on:not(.prt-bg) body{background:#fff!important;background-image:none!important}
+html.prt-bg body{background-size:cover!important;background-position:center!important}
+html.prt-bg #prt{background:transparent}
+html.prt-on.prt-bg body>#wm{display:block!important}
+html.prt-on #prt{--bg:#f4f6f5;--fg:#000;--card:#fff;--ln:#ccc}
+html.prt-on #prt .pnl,html.prt-on #prt .cd,html.prt-on #prt td,html.prt-on #prt th,html.prt-on #prt label{color:#000!important}
+html.prt-bg #prt .pnl,html.prt-bg #prt .cd,html.prt-bg #prt table:not(.prtw){background:rgba(255,255,255,.9)!important}
+#prt .np,#prt .tbbar,#prt button,#prt input[type=file]{display:none!important}
+#prt .tw{overflow:visible!important;max-height:none!important;max-width:none!important}
+#prt th,#prt td{position:static!important}
+#prt .pnl,#prt .cd{box-shadow:none!important}
+#prt img{max-width:100%}
+#prt tr{break-inside:avoid}
+#prt .footP{position:fixed}
+#prt .prtsp{height:28px}#prt .prtw{width:100%;border-collapse:collapse}#prt .prtw>tbody>tr{break-inside:auto}#prt .prtw>tbody>tr>td,#prt .prtw>tfoot>tr>td{border:0;padding:0;white-space:normal}
+}
 </style>
 </head>
 <body>
 <div id="wm"></div>
 
 <section id="login">
- <div id="appver" title="Versi aplikasi">v2026 rev12</div>
+ <div id="appver" title="Versi aplikasi">v2026 rev13</div>
  <div class="feat"><img src="https://raw.githubusercontent.com/lulut-sharkart/MySAPANSA/main/sapansa%20logo%20v2.1.png" alt="Logo MySAPANSA" style="height:96px;max-width:100%;object-fit:contain;display:block;margin-bottom:8px" onerror="this.style.display='none'"><h1>MySAPANSA</h1><p>Sinergi dan Akses Portal Aktif Guru-Wali Murid Ngandul 1</p>
  <div id="fl"></div><button type="button" id="lgo">Masuk MySAPANSA <span aria-hidden="true">→</span></button></div>
  <form class="box" id="lf">
@@ -403,7 +437,7 @@ body.glass .mdl-i{background:color-mix(in srgb,var(--card) var(--go,68%),transpa
   <header><div><button class="g" id="burger" onclick="tgl()">☰ Menu</button> <b id="ttl"></b></div>
    <div><span id="clk" class="np"></span> &middot; <span id="who"></span> <button class="g" onclick="logout()">Keluar</button></div></header>
   <div id="view"></div>
-  <footer>MySAPANSA <span id="ftver">v2026 rev12</span> &middot; Dikembangkan oleh <b>SharkArt.evo Education</b></footer>
+  <footer>MySAPANSA <span id="ftver">v2026 rev13</span> &middot; Dikembangkan oleh <b>SharkArt.evo Education</b></footer>
  </main>
 </div>
 
@@ -1268,38 +1302,59 @@ function paperAsk(cb,o){o=o||{};const P=paperPref();if(o.or)P.or=o.or;const d=do
  d.innerHTML=`<div class="pnl" style="max-width:440px;width:100%;max-height:92vh;overflow:auto;margin:0"><b>🖨️ Ukuran Kertas Cetak</b><div class="row"><label style="flex:1 1 100%">Ukuran kertas<select id="ppk">${PG.map(g=>`<optgroup label="${g[0]}">${g[1].map(x=>`<option value="${x[0]}">${x[1]} - ${x[2]} x ${x[3]} mm</option>`).join('')}</optgroup>`).join('')}<option value="cus">Kustom (isi sendiri)</option></select></label></div>
  <div class="row"><label class="ppc">Lebar (mm)<input type="number" id="ppw" min="20" max="2000" step="0.1" value="${P.cw}"></label><label class="ppc">Tinggi (mm)<input type="number" id="pph" min="20" max="3000" step="0.1" value="${P.ch}"></label></div>
  <div class="row"><label>Orientasi<select id="ppo"><option value="p">Portrait (tegak)</option><option value="l">Landscape (mendatar)</option></select></label><label>Margin (mm)<input type="number" id="ppm" min="0" max="50" step="1" value="${P.m}"></label></div>
- <small id="ppi"></small><div class="row" style="margin-top:8px"><button type="button" id="ppok">🖨️ Lanjut</button><button type="button" class="g" id="ppx">Batal</button></div><small>Kalau dialog cetak browser tidak mengikuti ukuran ini (mis. Safari/iOS), pilih ukuran yang sama di dialog cetak perangkat.</small></div>`;
+ ${o.bg?`<label><span><input type="checkbox" id="ppbg"${pmOpt().bg?' checked':''} style="width:auto"> Gunakan latar belakang halaman</span></label>`:''}<small id="ppi"></small><div class="row" style="margin-top:8px"><button type="button" id="ppok">🖨️ Lanjut</button><button type="button" class="g" id="ppx">Batal</button></div><small>Kalau dialog cetak browser tidak mengikuti ukuran ini (mis. Safari/iOS), pilih ukuran yang sama di dialog cetak perangkat.</small></div>`;
  document.body.appendChild(d);const g=i=>d.querySelector('#'+i);g('ppk').value=PAPI[P.k]?P.k:'a4';g('ppo').value=P.or;
  const up=()=>{const c=g('ppk').value=='cus';d.querySelectorAll('.ppc').forEach(x=>x.hidden=!c);const Q={k:g('ppk').value,or:g('ppo').value,m:+g('ppm').value||0,cw:+g('ppw').value||210,ch:+g('pph').value||297},[w,h]=paperDims(Q);g('ppi').textContent='Hasil: '+w+' x '+h+' mm ('+(w>h?'landscape':'portrait')+')';return Q};
  ['ppk','ppo','ppm','ppw','pph'].forEach(i=>g(i).oninput=up);up();
  g('ppx').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()};
- g('ppok').onclick=()=>{const Q=up();d.remove();try{if(JSON.stringify(Q)!=JSON.stringify(paperPref())||!(DB.set&&DB.set.kertas)){DB.set=DB.set||{};DB.set.kertas=Q;save()}}catch(e){}cb(Q)}}
+ g('ppok').onclick=()=>{const Q=up(),bg=!!(g('ppbg')&&g('ppbg').checked);d.remove();try{if(JSON.stringify(Q)!=JSON.stringify(paperPref())||!(DB.set&&DB.set.kertas)){DB.set=DB.set||{};DB.set.kertas=Q;save()}}catch(e){}cb(Q,bg)}}
 /* ---------- Cetak & Unduh (popup) ---------- */
 const PM_K='cetak';
-const pmOpt=()=>{const o=(DB.set&&DB.set[PM_K])||{};return{kop:!!o.kop,fo:!!o.fo}};
+const pmOpt=()=>{const o=(DB.set&&DB.set[PM_K])||{};return{kop:!!o.kop,fo:!!o.fo,bg:!!o.bg}};
 function pmTxt(h){const d=document.createElement('div');d.innerHTML=String(h||'').replace(/<(br|\/div|\/p|\/tr|\/h\d)[^>]*>/gi,'\n');return(d.textContent||'').split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)}
 function pmKop(){let h='';try{h=kop()}catch(e){}return h||`<div style="text-align:center;font-weight:700;font-size:16pt;border-bottom:3px double #000;padding-bottom:6px;margin-bottom:8px">${esc((DB.set&&DB.set.school)||'MySAPANSA')}</div>`}
 function pmFoot(){const k=(DB.set&&DB.set.kop)||{};return k.fo?String(k.fo):((DB.set&&DB.set.school)||'MySAPANSA')+' · Dicetak '+fd(SD())}
-function pPrintGo(opt){opt=opt||{};paperAsk(P=>{let st=document.getElementById('pgst');if(!st){st=document.createElement('style');st.id='pgst';document.head.appendChild(st)}st.textContent=paperCss(P);
- const v=document.getElementById('view'),ex=[];
- if(v&&opt.kop){const k=document.createElement('div');k.className='kopP';k.innerHTML=pmKop();v.insertAdjacentElement('afterbegin',k);ex.push(k)}
- if(v&&opt.fo){const f=document.createElement('div');f.className='footP';f.textContent=pmFoot();v.appendChild(f);ex.push(f)}
- const clean=()=>{ex.forEach(x=>x.remove());window.removeEventListener('afterprint',clean)};
- if(ex.length){window.addEventListener('afterprint',clean);setTimeout(clean,60000)}
- setTimeout(()=>window.print(),150)})}
+/* Cetak lewat salinan bersih (#prt) agar hasil sama di HP, tablet, dan komputer */
+function prtClear(){const p=document.getElementById('prt');if(p)p.remove();document.documentElement.classList.remove('prt-on','prt-bg')}
+function prtCopy(src){const c=src.cloneNode(true),A=src.querySelectorAll('input,select,textarea,canvas'),B=c.querySelectorAll('input,select,textarea,canvas');
+ A.forEach((a,i)=>{const b=B[i];if(!b)return;if(a.tagName=='CANVAS'){try{const m=new Image();m.src=a.toDataURL();m.style.cssText=a.style.cssText;m.style.maxWidth='100%';b.replaceWith(m)}catch(e){}}
+  else if(a.type=='checkbox'||a.type=='radio')b.toggleAttribute('checked',a.checked);else if(a.tagName=='TEXTAREA')b.textContent=a.value;else if(a.tagName=='SELECT')[...b.options].forEach((o,j)=>o.toggleAttribute('selected',j==a.selectedIndex));else if(a.type!='file')b.setAttribute('value',a.value)});
+ /* tabel data di tab lain tetap ikut dicetak */
+ c.querySelectorAll('[data-tbh]').forEach(e=>{if(e.matches('.tw')||e.querySelector('.tw,table:not(.nb)'))e.style.display=''});
+ c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));c.querySelectorAll('script,.np,.tbbar').forEach(e=>e.remove());return c}
+function prtFit(box,px){box.querySelectorAll('table:not(.prtw)').forEach(t=>{const w=t.scrollWidth;if(w>px+1)t.style.zoom=Math.max(.35,px/w).toFixed(3)})}
+function prtRun(node,P,o,css){prtClear();o=o||{};let st=document.getElementById('pgst');if(!st){st=document.createElement('style');st.id='pgst';document.head.appendChild(st)}st.textContent=paperCss(P);
+ const[w]=paperDims(P),px=Math.max(150,Math.floor((w-2*(+P.m||0))*96/25.4)),p=document.createElement('div');p.id='prt';p.style.width=px+'px';
+ let sc;if(css){sc=document.createElement('style');sc.textContent=css;p.appendChild(sc)}
+ const body=document.createElement('div');
+ if(o.kop){const k=document.createElement('div');k.className='kopP';k.style.display='block';k.innerHTML=pmKop();body.appendChild(k)}
+ body.appendChild(node);
+ if(o.fo){const t=document.createElement('table');t.className='prtw';t.innerHTML='<tbody><tr><td></td></tr></tbody><tfoot><tr><td><div class="prtsp"></div></td></tr></tfoot>';t.querySelector('td').appendChild(body);p.appendChild(t);const f=document.createElement('div');f.className='footP';f.textContent=pmFoot();p.appendChild(f)}else p.appendChild(body);
+ document.body.appendChild(p);const h=document.documentElement.classList;h.add('prt-on');h.toggle('prt-bg',!!o.bg);prtFit(p,px);
+ const imgs=[...p.querySelectorAll('img')].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r}));
+ Promise.race([Promise.all(imgs),new Promise(r=>setTimeout(r,2500))]).then(()=>setTimeout(()=>{try{window.print()}catch(e){alert('Browser ini tidak mendukung cetak langsung. Buka di Chrome atau Safari.')}
+  /* dibersihkan saat pengguna menyentuh layar lagi; sebagian HP memicu afterprint sebelum pratinjau jadi */
+  setTimeout(()=>{['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev,prtClear,{once:true,capture:true}))},1000)},150))}
+function pPrintGo(opt){opt=opt||{};paperAsk(P=>{const v=document.getElementById('view');if(v)prtRun(prtCopy(v),P,opt)})}
 function printMenu(cfg){cfg=cfg||{};const o=pmOpt(),fm=cfg.fm||(cfg.cols?FM:[]);
  const d=uiShell(`<div class="mdl-i" style="max-width:460px"><div class="mdl-h"><div class="mdl-ic">🖨️</div><div style="flex:1;min-width:0"><div class="mdl-t">Cetak${fm.length?' &amp; Unduh':''}</div><div class="mdl-m">Atur tampilan lalu cetak${fm.length?', atau unduh dalam format lain':''}.</div></div></div>
-  <div class="pmo"><label><span><input type="checkbox" id="pmk"${o.kop?' checked':''}> Tambahkan kop (header)</span></label><label><span><input type="checkbox" id="pmf"${o.fo?' checked':''}> Tambahkan footer</span></label></div>
+  <div class="pmo"><label><span><input type="checkbox" id="pmk"${o.kop?' checked':''}> Tambahkan kop (header)</span></label><label><span><input type="checkbox" id="pmf"${o.fo?' checked':''}> Tambahkan footer</span></label><label><span><input type="checkbox" id="pmb"${o.bg?' checked':''}> Gunakan latar belakang halaman</span></label></div>
+  <div class="lpv"><small>Pratinjau cetak (realtime)</small><div class="lpvb"><iframe id="pmpv" title="Pratinjau cetak"></iframe></div></div>
   ${fm.length?`<div class="mdl-s">Unduh sebagai</div><div class="row" style="margin:6px 0 0">${fm.map(f=>`<button class="g" type="button" data-f="${f}">${f.toUpperCase()}</button>`).join('')}</div>`:''}
   <div class="mdl-f"><button class="g" type="button" data-c="1">Tutup</button><button type="button" data-p="1">🖨️ Cetak</button></div></div>`);
- const cur=()=>({kop:d.querySelector('#pmk').checked,fo:d.querySelector('#pmf').checked}),keep=()=>{const c=cur();if(c.kop!=o.kop||c.fo!=o.fo){DB.set=DB.set||{};DB.set[PM_K]=c;save()}return c};
+ const cur=()=>({kop:d.querySelector('#pmk').checked,fo:d.querySelector('#pmf').checked,bg:d.querySelector('#pmb').checked}),keep=()=>{const c=cur();if(c.kop!=o.kop||c.fo!=o.fo||c.bg!=o.bg){DB.set=DB.set||{};DB.set[PM_K]=c;save()}return c};
+ const show=()=>{const v=document.getElementById('view'),f=d.querySelector('#pmpv');if(!v||!f)return;const c=cur(),bg=document.body.style.backgroundImage;
+  f.srcdoc='<meta charset="utf-8"><style>body{font:12px sans-serif;margin:10px;color:#000;background:#fff;zoom:.6}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px;text-align:left}img{max-width:100%;max-height:160px}button,.np,input[type=file]{display:none}.wm{position:fixed;inset:0;z-index:-1;background:center/cover}</style>'+(c.bg&&bg?'<div class="wm" style="background-image:'+bg.replace(/"/g,'&quot;')+'"></div>':'')+(c.kop?pmKop():'')+prtCopy(v).innerHTML+(c.fo?'<hr><div style="text-align:center;font-size:10px">'+esc(pmFoot())+'</div>':'')};
+ d.querySelector('.pmo').addEventListener('change',show);show();
  d.addEventListener('click',e=>{if(e.target===d){d.close();return}const b=e.target.closest('button');if(!b)return;
   if(b.dataset.c){d.close();return}
   if(b.dataset.p||b.dataset.f=='pdf'){const c=keep();d.close();pPrintGo(c);return}
   if(b.dataset.f){const c=keep();d.close();exportAs(b.dataset.f,cfg.name,cfg.cols,cfg.get(),c)}})}
 function pPrint(){printMenu({})}
-function openPrint(h,t,o){paperAsk(P=>openPrintGo(h,t,P),o)}
-function openPrintGo(h,t,P){const w=window.open('','_blank');if(!w)return alert('Izinkan pop-up untuk mencetak.');w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(t)}</title><style>${paperCss(P)}body{font-family:"Times New Roman",serif;margin:24px;color:#000}@media print{body{margin:0}}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:5px;vertical-align:top}.nb td{border:0}.b{display:inline-block;width:18px;height:18px;border:1px solid #000;border-radius:50%;text-align:center;font-size:10px;line-height:18px;margin-right:6px}.pg{page-break-after:always}</style></head><body>${h}<script>setTimeout(function(){print()},500)<\/script></body></html>`);w.document.close()}
+function openPrint(h,t,o){paperAsk((P,bg)=>openPrintGo(h,t,P,bg),{...o,bg:true})}
+function openPrintGo(h,t,P,bg){const n=document.createElement('div');n.innerHTML=h;
+ const old=document.title;document.title=t||old;setTimeout(()=>{document.title=old},60000);
+ prtRun(n,P,{bg},'#prt{font-family:"Times New Roman",serif}#prt table:not(.prtw){border-collapse:collapse;width:100%}#prt table:not(.prtw) td,#prt table:not(.prtw) th{border:1px solid #444;padding:5px;vertical-align:top;white-space:normal}#prt .nb td{border:0!important}#prt .b{display:inline-block;width:18px;height:18px;border:1px solid #000;border-radius:50%;text-align:center;font-size:10px;line-height:18px;margin-right:6px}#prt .pg{page-break-after:always}')}
 function docOut(id,r,mode){const k=DB.set.kop||{},h=`<div style="font-family:'${k.fi||'Times New Roman'}',serif;font-size:${k.si||12}pt">${DOCH[id](r)}${k.fo?`<div style="margin-top:24px;font-size:9pt;border-top:1px solid #999;padding-top:4px">${esc(k.fo)}</div>`:''}</div>`,t=r.Judul||r.Hal||id;if(mode=='print')return openPrint(h,t);paperAsk(P=>{const[pw,ph]=paperDims(P),pt=x=>(x/25.4*72).toFixed(1)+'pt';dl(new Blob(['\ufeff<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page WS{size:'+pt(pw)+' '+pt(ph)+';margin:'+pt(P.m)+';mso-page-orientation:'+(pw>ph?'landscape':'portrait')+'}div.WS{page:WS}</style></head><body><div class="WS">'+h+'</div></body></html>'],{type:'application/msword'}),String(t).replace(/[^\w-]+/g,'_')+'.doc')})}
 const shrink=(f,cb)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),s=Math.min(1,200/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(f)};
 const qrUrl=t=>{try{const d=document.createElement('div');new QRCode(d,{text:String(t),width:96,height:96});return d.querySelector('canvas').toDataURL()}catch(e){return''}};
@@ -1330,7 +1385,7 @@ function MF(){const k=DB.set.kop||{};return`<div class="pnl np"><div class="row"
 function modulBind(v,after){const z=i=>$('#'+i),sp=MS(),kk=KOMP(),row=()=>({...fv('mo',sp),Komp:kk,K:kk.map((_,i)=>z('mok'+i).value),Kepsek:z('mokn').value,NIP:z('mokp').value,Pemilik:me.n});
  EDF.modul=(r,i)=>{EDI.modul=i;fset('mo',sp,r);(r.Komp||[]).forEach((c,j)=>{const x=kk.indexOf(c);if(x>=0)z('mok'+x).value=r.K[j]});z('mokn').value=r.Kepsek||'';z('mokp').value=r.NIP||''};
  z('mobr').onclick=after;z('mosv').onclick=()=>{const r=row();if(!r.Judul.trim())return alert('Isi judul modul.');sv('modul',r);after();alert('Modul tersimpan.')};
- z('mopr').onclick=()=>docOut('modul',row(),'print');z('modw').onclick=()=>docOut('modul',row(),'doc');
+ lpvDoc(z('mopr').parentElement.parentElement,z('mopr').parentElement.parentElement,()=>DOCH.modul(row()));z('mopr').onclick=()=>docOut('modul',row(),'print');z('modw').onclick=()=>docOut('modul',row(),'doc');
  z('moaig').onclick=async()=>{const r=fv('mo',sp);if(!r.Judul.trim())return alert('Isi judul/topik dahulu.');z('moaig').disabled=true;let o=null,note='';
   try{o=await aiJ('Susun Modul Ajar Kurikulum Merdeka untuk SD. Topik: '+r.Judul+'. Mapel: '+(r.Mapel||'-')+'. Kelas: '+(r.Kelas||'-')+'. Fase: '+r.Fase+'. Alokasi: '+r.Alokasi+'. Catatan: '+z('moait').value+'. Balas HANYA JSON berupa objek dengan kunci persis: '+JSON.stringify(kk)+' dan nilai teks isi tiap komponen.')}catch(e){note='AI gagal ('+e.message+'). Memakai templat bawaan.'}
   kk.forEach((c,i)=>{z('mok'+i).value=pick(o,c)?S(pick(o,c)):(z('mok'+i).value||c+': (isi untuk topik '+r.Judul+')')});z('moaig').disabled=false;if(note)alert(note)};
@@ -1352,6 +1407,7 @@ function soalBind(v,after){const z=i=>$('#'+i),sp=SS();rq();
  v.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{QS.push(nq(b.dataset.q));rq()});
  $('#soq').oninput=e=>{const d=e.target.dataset;if(d.qi===undefined)return;const q=QS[d.qi];if(d.f=='o')q.o[d.oi]=e.target.value;else q[d.f]=e.target.value};
  $('#soq').onclick=e=>{if(e.target.dataset.xq!==undefined){QS.splice(e.target.dataset.xq,1);rq()}};
+ lpvDoc(z('sosv').closest('.pnl'),z('sosv').closest('.pnl'),()=>DOCH.soal({...fv('so',sp),Soal:QS}));
  z('sobr').onclick=()=>{QS=[];after()};
  z('sosv').onclick=async ()=>{const o=fv('so',sp);if(!o.Judul.trim()||!QS.length)return alert('Isi judul ujian dan tambahkan minimal satu soal.');const rw=DB.data.soal=DB.data.soal||[],ol=EDI.soal!=null?rw[EDI.soal]:null,id=(ol&&ol.id)||('s'+Date.now()),row={...o,Soal:QS,'Jumlah Soal':QS.length,Pemilik:me.n,id};sv('soal',row);ljkSync(row);QS=[];after();if(row.Ljk){LJK_AUTO=id;alert('Soal tersimpan. Lembar jawab dibuat otomatis di Lembar Jawab & Scan AI.');if(await uiConfirm('Buka Lembar Jawab & Scan AI sekarang?'))go('ljk')}else alert('Soal tersimpan.')};
  z('soaig').onclick=async()=>{const t=z('soait').value.trim();if(!t)return alert('Isi topik.');const n=+z('soain').value||5,j=z('soaij').value;z('soaig').disabled=true;let o=null,note='';
@@ -4221,10 +4277,10 @@ const cvBtn=(id,t,g)=>`<button type="button" id="${id}"${g?' class="g"':''}>${t}
 function cvStatus(el,msg,pct,err){if(!el)return;el.innerHTML=msg?`<div class="cvst${err?' er':''}">${err?'⚠️ ':''}${cvEsc(msg)}${pct!=null?`<div class="cvbar"><i style="width:${Math.round(pct*100)}%"></i></div>`:''}</div>`:''}
 function cvFiles(el,o){
  o=o||{};const S={files:[],get f(){return this.files}};
- el.innerHTML=`<div class="cvdz" tabindex="0"><div>${o.icon||'📂'} <b>${o.label||(o.multi?'Pilih file (bisa lebih dari satu)':'Pilih file')}</b><br><small>atau seret &amp; lepas di sini · ${o.accLabel||'PDF'}${o.multi?' · ':''}</small></div><input type="file" ${o.multi?'multiple':''} accept="${o.acc||'.pdf,application/pdf'}" ${o.capture?'capture="environment"':''} hidden></div><div class="cvfl"></div>`;
+ el.innerHTML=`<div class="cvdz" tabindex="0"><div>${o.icon||'📂'} <b>${o.label||(o.multi?'Pilih file (bisa lebih dari satu)':'Pilih file')}</b><br><small>atau seret &amp; lepas di sini · ${o.accLabel||'PDF'}${o.multi?' · ':''}</small></div><input type="file" ${o.multi?'multiple':''} accept="${o.acc||'.pdf,application/pdf'}" ${o.capture?'capture="environment"':''} hidden></div><div class="cvfl"></div><div class="cvlp"></div>`;
  const dz=el.querySelector('.cvdz'),inp=el.querySelector('input'),fl=el.querySelector('.cvfl');
  const ok=f=>{const a=(o.acc||'.pdf').split(',').map(x=>x.trim().toLowerCase());return a.some(x=>x=='*'||x=='*/*'||(x.startsWith('.')?f.name.toLowerCase().endsWith(x):x.endsWith('/*')?(f.type||'').startsWith(x.slice(0,-1)):f.type==x))};
- const draw=()=>{fl.innerHTML=S.files.map((f,i)=>`<div class="cvfi"><span>📄 ${cvEsc(f.name)} <small>(${cvKB(f.size)})</small></span><span>${o.multi&&S.files.length>1?`<button type="button" class="g" data-a="up" data-i="${i}" title="Naik">▲</button><button type="button" class="g" data-a="dn" data-i="${i}" title="Turun">▼</button>`:''}<button type="button" class="g" data-a="rm" data-i="${i}" title="Hapus">✕</button></span></div>`).join('');if(o.onChange)o.onChange(S.files)};
+ const draw=()=>{fl.innerHTML=S.files.map((f,i)=>`<div class="cvfi"><span>📄 ${cvEsc(f.name)} <small>(${cvKB(f.size)})</small></span><span>${o.multi&&S.files.length>1?`<button type="button" class="g" data-a="up" data-i="${i}" title="Naik">▲</button><button type="button" class="g" data-a="dn" data-i="${i}" title="Turun">▼</button>`:''}<button type="button" class="g" data-a="rm" data-i="${i}" title="Hapus">✕</button></span></div>`).join('');lpvFiles(el.querySelector('.cvlp'),S.files);if(o.onChange)o.onChange(S.files)};
  const add=list=>{const a=[...list].filter(ok);if(!a.length&&list.length)alert('Jenis file tidak sesuai. Dibutuhkan: '+(o.accLabel||'PDF'));S.files=o.multi?S.files.concat(a):a.slice(0,1);draw()};
  dz.onclick=()=>inp.click();dz.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();inp.click()}};
  inp.onchange=()=>{add(inp.files);inp.value=''};
@@ -4233,6 +4289,25 @@ function cvFiles(el,o){
  dz.addEventListener('drop',e=>add(e.dataTransfer.files));
  fl.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a,F=S.files;if(a=='rm')F.splice(i,1);else if(a=='up'&&i>0)[F[i-1],F[i]]=[F[i],F[i-1]];else if(a=='dn'&&i<F.length-1)[F[i+1],F[i]]=[F[i],F[i+1]];draw()};
  S.clear=()=>{S.files=[];draw()};S.set=a=>{S.files=a;draw()};S.add=add;return S}
+
+/* ---------- pratinjau realtime ---------- */
+function lpvBox(host,title){const d=document.createElement('div');d.className='lpv np';d.innerHTML=`<small>${title}</small><div class="lpvb"></div>`;host.appendChild(d);return d.querySelector('.lpvb')}
+async function lpvShow(el,blob,name){const w=document.createElement('div');w.style.cssText='width:100%;display:flex;flex-wrap:wrap;gap:8px';el.appendChild(w);
+ const n=String(name||'').toLowerCase(),t=blob.type||'',url=()=>{const u=URL.createObjectURL(blob);setTimeout(()=>URL.revokeObjectURL(u),6e5);return u},msg=m=>{w.innerHTML=`<small>${cvEsc(name)} — ${m}</small>`};
+ try{if(t.startsWith('image/')||/\.(png|jpe?g|webp|gif|svg|bmp)$/.test(n)){const i=new Image();i.alt=name;i.onerror=()=>msg('format ini tidak bisa ditampilkan browser');i.src=url();w.appendChild(i)}
+  else if(t.startsWith('video/')||/\.(mp4|webm|mov|mkv)$/.test(n))w.innerHTML=`<video controls playsinline src="${url()}"></video>`;
+  else if(t.startsWith('audio/')||/\.(mp3|wav|ogg|m4a|aac|flac)$/.test(n))w.innerHTML=`<audio controls src="${url()}"></audio>`;
+  else if(blob.size>25e6)msg('terlalu besar untuk pratinjau ('+cvKB(blob.size)+')');
+  else if(/\.pdf$/.test(n)||t=='application/pdf'){const pdf=await cvJs(new Uint8Array(await blob.arrayBuffer()));for(let i=1;i<=Math.min(4,pdf.numPages);i++){const c=await cvCanvas(await pdf.getPage(i),.45);w.appendChild(c)}if(pdf.numPages>4){const m=document.createElement('small');m.textContent='+'+(pdf.numPages-4)+' halaman lagi';w.appendChild(m)}}
+  else if(/\.(txt|csv|md|json|html?|xml|srt|vtt)$/.test(n)){const x=(await blob.slice(0,6000).text()),p=document.createElement('pre');p.textContent=x+(blob.size>6000?'\n…':'');w.appendChild(p)}
+  else if(/\.docx$/.test(n)){await cvLoad('mammoth');const r=await mammoth.convertToHtml({arrayBuffer:await blob.arrayBuffer()});const f=document.createElement('iframe');f.setAttribute('sandbox','');f.srcdoc='<meta charset="utf-8">'+r.value;w.appendChild(f)}
+  else msg('pratinjau isi tidak tersedia untuk jenis ini')}
+ catch(e){msg('pratinjau gagal: '+cvEsc(e.message||e))}}
+function lpvFiles(el,files){el.innerHTML='';if(!files.length)return;const b=lpvBox(el,'Pratinjau file sumber');files.slice(0,6).forEach(f=>lpvShow(b,f,f.name))}
+/* pratinjau dokumen (surat, modul ajar, soal) yang mengikuti isian form */
+function lpvDoc(host,form,html){if(!host||!form)return;const b=lpvBox(host,'Pratinjau dokumen (realtime)'),f=document.createElement('iframe');f.style.height='420px';f.title='Pratinjau dokumen';b.appendChild(f);let tm,last='';
+ const draw=()=>{if(!f.isConnected)return;let h='';try{h=html()}catch(e){h='<p>Lengkapi isian untuk melihat pratinjau.</p>'}if(h===last)return;last=h;f.srcdoc='<meta charset="utf-8"><style>body{font-family:\'Times New Roman\',serif;margin:14px;color:#000;background:#fff;zoom:.7}table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:4px;vertical-align:top}.nb td{border:0}img{max-width:100%}</style>'+h};
+ const q=()=>{clearTimeout(tm);tm=setTimeout(draw,400)};['input','change','click'].forEach(ev=>form.addEventListener(ev,q));q()}
 
 /* opsi: [key,label,type,choices,default,hint] */
 function cvOptsHtml(P,opts){return opts.map(([k,l,t,c,d,h])=>{const id=P+k;
@@ -4252,17 +4327,28 @@ function cvOut(el,outs,note){
  if(!outs.length){el.innerHTML='';return}
  const urls=outs.map(o=>o.blob?URL.createObjectURL(o.blob):'');
  el.innerHTML=`<div class="cvres"><b>✅ Hasil</b>${note?`<div><small>${cvEsc(note)}</small></div>`:''}${outs.map((o,i)=>`<div class="cvfi"><span>${/pdf$/i.test(o.name)?'📕':/zip$/i.test(o.name)?'🗜️':/docx?$/i.test(o.name)?'📘':/xlsx$/i.test(o.name)?'📗':/pptx$/i.test(o.name)?'📙':/(jpe?g|png)$/i.test(o.name)?'🖼️':'📄'} ${cvEsc(o.name)} <small>(${cvKB(o.blob.size)}${o.note?' · '+cvEsc(o.note):''})</small></span><span><button type="button" class="g" data-v="${i}">👁 Lihat</button><button type="button" data-i="${i}">⬇ Unduh</button></span></div>${o.text?`<textarea class="cvta" readonly rows="10">${cvEsc(o.text)}</textarea>`:''}${o.img?`<img class="cvimg" src="${urls[i]}" alt="">`:''}`).join('')}${outs.length>1?`<div class="row"><button type="button" id="cvzp">🗜️ Unduh semua (ZIP)</button></div>`:''}</div>`;
+ {const pb=lpvBox(el,'Pratinjau hasil');outs.slice(0,3).forEach(o=>o.blob&&lpvShow(pb,o.blob,o.name))}
  el.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v!==undefined){const q=outs[+b.dataset.v];if(q&&q.blob)dvOpen(q.blob,q.name);return}if(b.id=='cvzp'){b.disabled=true;try{const z=await cvZip(outs);cvDL(z.blob,z.name)}catch(x){alert(x.message)}b.disabled=false;return}const o=outs[+b.dataset.i];if(o)cvDL(o.blob,o.name)}}
 
 /* tool generik: daftar file + opsi + tombol proses */
 function cvTool(el,T){
  const P='cv'+T.id+'_',multi=!!T.multi;
- el.innerHTML=`<div class="pnl"><b>${T.i} ${T.t}</b><div><small>${T.d}</small></div><div id="cvfz"></div>${T.pre?'<div id="cvpre"></div>':''}${T.opt&&T.opt.length?`<div class="row cvop">${cvOptsHtml(P,T.opt)}</div>`:''}${T.extra||''}<div class="row">${cvBtn('cvgo',T.go||'▶ Proses')}${cvBtn('cvrs','Kosongkan',1)}</div><div id="cvst"></div><div id="cvout"></div></div>`;
+ el.innerHTML=`<div class="pnl"><b>${T.i} ${T.t}</b><div><small>${T.d}</small></div><div id="cvfz"></div>${T.pre?'<div id="cvpre"></div>':''}${T.opt&&T.opt.length?`<div class="row cvop">${cvOptsHtml(P,T.opt)}</div>`:''}${T.extra||''}<div class="row">${cvBtn('cvgo',T.go||'▶ Proses')}${cvBtn('cvrs','Kosongkan',1)}</div><div id="cvlive"></div><div id="cvst"></div><div id="cvout"></div></div>`;
  const st=el.querySelector('#cvst'),out=el.querySelector('#cvout'),go=el.querySelector('#cvgo');
- const F=cvFiles(el.querySelector('#cvfz'),{multi,acc:T.acc,accLabel:T.accLabel,label:T.label,icon:T.fi,onChange:fs=>{cvOut(out,[]);if(T.pre)T.pre(el.querySelector('#cvpre'),fs,F)}});
+ const F=cvFiles(el.querySelector('#cvfz'),{multi,acc:T.acc,accLabel:T.accLabel,label:T.label,icon:T.fi,onChange:fs=>{cvOut(out,[]);if(T.pre)T.pre(el.querySelector('#cvpre'),fs,F);live()}});
+ const lv=el.querySelector('#cvlive');let ltm,lseq=0,lbusy=false;
+ /* hanya tool ringan & offline; AI, OCR, video, dan kata sandi tetap lewat tombol */
+ function live(){clearTimeout(ltm);const id=++lseq;if(!lv)return;lv.innerHTML='';if(LPV_NO.test(T.id)||T.fi=='🎬')return;ltm=setTimeout(async function run(){
+  if(id!=lseq||!el.isConnected)return;const fs=F.files;if(fs.length<(T.min==null?1:T.min)||!fs.length||fs.reduce((a,f)=>a+f.size,0)>8e6)return;
+  if(lbusy||go.disabled){ltm=setTimeout(run,500);return}lbusy=true;lv.innerHTML='<small>⏳ Menyiapkan pratinjau hasil…</small>';
+  try{await cvLoad(...(T.lib||[]));const r=await T.run(fs,cvOptsGet(el,P,T.opt||[]),()=>{},el),a=(r.outs||r).filter(x=>x&&x.blob);
+   if(id==lseq){lv.innerHTML='';const b=lpvBox(lv,'Pratinjau hasil (realtime) — tekan tombol proses untuk menyimpan');for(const x of a.slice(0,2))await lpvShow(b,x.blob,x.name)}}
+  catch(e){if(id==lseq)lv.innerHTML=`<small>Pratinjau hasil belum bisa dibuat: ${cvEsc(e.message||e)}</small>`}
+  lbusy=false},700)}
+ el.querySelector('.pnl').addEventListener('input',e=>{if(e.target.closest('.cvop'))live()});el.querySelector('.pnl').addEventListener('change',e=>{if(e.target.closest('.cvop'))live()});
  cvOptsBind(el,P,T.opt||[]);
  el.querySelector('#cvrs').onclick=()=>{F.clear();cvStatus(st,'');cvOut(out,[])};
- go.onclick=async()=>{
+ go.onclick=async()=>{lseq++;clearTimeout(ltm);if(lv)lv.innerHTML='';
   const fs=F.files,min=T.min==null?1:T.min;
   if(fs.length<min)return alert(min>1?'Pilih minimal '+min+' file.':'Pilih file terlebih dahulu.');
   go.disabled=true;cvOut(out,[]);cvStatus(st,'Menyiapkan…',0);
@@ -4274,6 +4360,7 @@ function cvTool(el,T){
 
 /* kelompok halaman & registri tool */
 const CVX={};
+const LPV_NO=/^(summarize|translate|qa|ocr|scan|workflow|forms|unlock|protect|sign|redact|compare|rembg|blurface|upscale|compress|repair|word2pdf|ppt2pdf|xlsx2pdf|html2pdf|pdf2word|pdf2ppt|pdf2xlsx|pdf2pdfa|arcmk|arcx|v2video|v2audio|v2gif|kompres|trim|cropv|rotv|mute|merge2|gifmk|gif2mp4)$/;
 const CVG={
  cv_org:{t:'Atur PDF',i:'🗂️',d:'Gabung, pisah, hapus, ambil, susun ulang, dan putar halaman PDF.',tools:['merge','split','remove','extract','organize','rotate']},
  cv_opt:{t:'Optimalkan PDF',i:'⚡',d:'Perkecil ukuran file, perbaiki PDF rusak, ratakan formulir, dan bersihkan metadata.',tools:['compress','repair','flatten','nometa']},
