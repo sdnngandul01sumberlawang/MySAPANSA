@@ -4282,7 +4282,7 @@ const CVG={
  cv_sec:{t:'Keamanan PDF',i:'🔐',d:'Buka kunci, beri kata sandi, tanda tangan, sensor informasi, dan bandingkan dokumen.',tools:['unlock','protect','sign','redact','compare']},
  cv_ai:{t:'Kecerdasan PDF',i:'🤖',d:'Ringkasan AI, terjemahan, OCR, ekstraksi konten, formulir, pindai, dan alur kerja.',tools:['summarize','translate','qa','ocr','pdf2md','pdfextract','forms','scan','workflow']},
  cv_video:{t:'Video Audio',i:'🎬',d:'Ubah, kompres, potong, gabung, dan olah video, audio, serta GIF.',tools:['v2video','v2audio','v2gif','kompres','trim','cropv','rotv','mute','merge2','gifmk','gif2mp4']},
- cv_img:{t:'Gambar',i:'🖼️',d:'Ubah ukuran, potong, putar, tanda air, editor foto, meme, perbesar, hapus latar, sensor wajah, dan lainnya.',tools:['imgconv','resizeimg','cropimg','rotimg','wmimg','imged','meme','upscale','rembg','blurface','html2img','colorpick','collage']},
+ cv_img:{t:'Gambar',i:'🖼️',d:'Ubah ukuran, potong, putar, tanda air, editor foto, meme, perbesar, hapus latar, sensor wajah, pisah gambar (grid), poster cetak, gabung, tumpuk, efek, warna HSL, rasio sosial media, info EXIF, histogram, dan lainnya.',tools:['imgconv','resizeimg','cropimg','rotimg','wmimg','imged','meme','upscale','rembg','blurface','html2img','colorpick','collage','splitimg','posterpdf','mergeimg','overlayimg','mirrorimg','hslimg','fxefek','ratiocanvas','roundimg','straighten','chroma','frameimg','infoimg','histimg']},
  cv_util:{t:'Dokumen & Utilitas',i:'🧰',d:'Spreadsheet, dokumen, ebook, arsip ZIP, satuan, zona waktu, dan riwayat Konversi.',tools:['sheetcv','doccv','ebook','unit','waktu','riwayat']},
  cv_arc:{t:'Arsip Terkompresi',i:'🗄️',d:'Buat arsip (ZIP, 7z, ZIP bersandi, TAR, TAR.GZ, GZ, pecahan .001) dan ekstrak ZIP, 7z, RAR, TAR, GZ, XZ, BZ2, ISO, dll.',tools:['arcmk','arcx']},
  cv_view:{t:'Pelihat Dokumen',i:'👁️',d:'Lihat, cari, dan salin teks dari PDF, Word, Excel, PowerPoint, e-book, teks, gambar (OCR), dan arsip tanpa aplikasi tambahan.',tools:['viewer']}
@@ -4579,6 +4579,156 @@ CVX.collage={id:'collage',t:'Kolase Foto',i:'🧩',d:'Gabungkan beberapa foto me
  run:async(fs,o,P)=>{const n=fs.length,k=Math.min(o.kol,n),r=Math.ceil(n/k),s=o.sel,g=o.gap,[d,x]=imgNew(k*s+(k+1)*g,r*s+(r+1)*g);x.fillStyle=o.bg;x.fillRect(0,0,d.width,d.height);
   for(const[i,f]of fs.entries()){P(f.name,i/n);const c=await imgC(f,1600),m=Math.min(c.width,c.height);x.drawImage(c,(c.width-m)/2,(c.height-m)/2,m,m,g+(i%k)*(s+g),g+Math.floor(i/k)*(s+g),s,s)}
   return[{name:'kolase.jpg',blob:await imgBlob(d,'jpg',92)}]}};
+
+/* ---------- Gambar lanjutan (setara SplitImage.im & PineTools, diproses di perangkat) ---------- */
+const IMACC='image/*,.heic,.heif,.svg',IMACL='Gambar (JPG, PNG, WebP, GIF, BMP, SVG, HEIC)';
+const imgPx=(c,fn)=>{const x=c.getContext('2d'),im=x.getImageData(0,0,c.width,c.height);fn(im.data,c.width,c.height);x.putImageData(im,0,0);return c};
+const imgLim=(c,m)=>{const s=Math.min(1,m/Math.max(c.width,c.height));if(s>=1)return c;const[d,x]=imgNew(c.width*s,c.height*s);x.drawImage(c,0,0,d.width,d.height);return d};
+const imgP2=n=>String(n).padStart(2,'0'),imgCl=v=>v<0?0:v>255?255:v;
+const imgBlurC=(c,r)=>{const k=Math.max(1,r),[s,sx]=imgNew(c.width/k,c.height/k);sx.drawImage(c,0,0,s.width,s.height);const[d,x]=imgNew(c.width,c.height);x.drawImage(s,0,0,d.width,d.height);return d};
+const imgHex=h=>{h=String(h||'#000000').replace('#','');if(h.length==3)h=h.replace(/./g,'$&$&');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255]};
+function imgRgb2Hsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;if(mx!=mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx==r?(g-b)/d+(g<b?6:0):mx==g?(b-r)/d+2:(r-g)/d+4;h/=6}return[h,s,l]}
+function imgHsl2Rgb(h,s,l){if(!s){const v=l*255;return[v,v,v]}const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,f=t=>{t=(t%1+1)%1;return(t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p)*255};return[f(h+1/3),f(h),f(h-1/3)]}
+function imgPath(x,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));x.beginPath();x.moveTo(r,0);x.arcTo(w,0,w,h,r);x.arcTo(w,h,0,h,r);x.arcTo(0,h,0,0,r);x.arcTo(0,0,w,0,r);x.closePath()}
+/* PDF sederhana dari gambar JPEG (tanpa pustaka) */
+function imgPdf(pages,pw,ph){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const add=b=>{if(typeof b=='string')b=enc.encode(b);parts.push(b);len+=b.length},obj=(n,body)=>{offs[n]=len;add(n+' 0 obj\n'+body+'\nendobj\n')},f=n=>(+n).toFixed(2);
+ add('%PDF-1.4\n');const N=pages.length;
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids ['+pages.map((_,i)=>(4+3*i)+' 0 R').join(' ')+'] /Count '+N+' >>');obj(3,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+ pages.forEach((p,i)=>{const pg=4+3*i,ct=5+3*i,im=6+3*i;
+  obj(pg,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${f(pw)} ${f(ph)}] /Resources << /XObject << /Im0 ${im} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${ct} 0 R >>`);
+  let s=`q ${f(p.w)} 0 0 ${f(p.h)} ${f(p.x)} ${f(ph-p.y-p.h)} cm /Im0 Do Q\n`;
+  if(p.lines&&p.lines.length)s+='0.4 w 0.4 G\n'+p.lines.map(l=>`${f(l[0])} ${f(ph-l[1])} m ${f(l[2])} ${f(ph-l[3])} l S`).join('\n')+'\n';
+  if(p.txt)s+=`BT /F1 8 Tf 0.35 g ${f(p.txt[0])} ${f(ph-p.txt[1])} Td (${String(p.txt[2]).replace(/[^\x20-\x7e]/g,'').replace(/[()\\]/g,'\\$&')}) Tj ET\n`;
+  obj(ct,`<< /Length ${s.length} >>\nstream\n${s}endstream`);
+  offs[im]=len;add(im+' 0 obj\n'+`<< /Type /XObject /Subtype /Image /Width ${p.iw} /Height ${p.ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${p.jpg.length} >>\nstream\n`);add(p.jpg);add('\nendstream\nendobj\n')});
+ const xr=len,T=3+3*N;add(`xref\n0 ${T+1}\n0000000000 65535 f \n`);for(let n=1;n<=T;n++)add(String(offs[n]).padStart(10,'0')+' 00000 n \n');add(`trailer\n<< /Size ${T+1} /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+ return new Blob(parts,{type:'application/pdf'})}
+/* pembaca EXIF JPEG ringkas */
+function imgExif(buf){const v=new DataView(buf);if(v.byteLength<4||v.getUint16(0)!=0xFFD8)return null;let o=2;
+ while(o+4<v.byteLength){const m=v.getUint16(o);if((m&0xFF00)!=0xFF00||m==0xFFDA)break;const L=v.getUint16(o+2);if(m==0xFFE1&&v.getUint32(o+4)==0x45786966)return imgTiff(v,o+10,Math.min(o+2+L,v.byteLength));o+=2+L}return null}
+function imgTiff(v,t,end){const le=v.getUint16(t)==0x4949,g16=o=>v.getUint16(o,le),g32=o=>v.getUint32(o,le),SZ={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8},R={};
+ const val=(e,ty,n)=>{const s=(SZ[ty]||1)*n,p=s>4?t+g32(e+8):e+8;if(p+s>v.byteLength)return null;
+  if(ty==2){let r='';for(let i=0;i<n-1;i++){const c=v.getUint8(p+i);if(!c)break;r+=String.fromCharCode(c)}return r.trim()}
+  const one=i=>ty==3?v.getUint16(p+i*2,le):ty==4?v.getUint32(p+i*4,le):ty==9?v.getInt32(p+i*4,le):ty==5?(v.getUint32(p+i*8,le)/(v.getUint32(p+i*8+4,le)||1)):ty==10?(v.getInt32(p+i*8,le)/(v.getInt32(p+i*8+4,le)||1)):v.getUint8(p+i);
+  return n==1||ty==7?one(0):Array.from({length:Math.min(n,4)},(_,i)=>one(i))};
+ const ifd=(off,pre)=>{if(!off||t+off+2>end)return;const n=g16(t+off);for(let i=0;i<n&&i<200;i++){const e=t+off+2+i*12;if(e+12>v.byteLength)break;const tag=g16(e),ty=g16(e+2),c=g32(e+4);let x;try{x=val(e,ty,c)}catch(_){x=null}if(x!=null)R[pre+tag]=x}};
+ const i0=g32(t+4);ifd(i0,'a');if(R.a34665)ifd(R.a34665,'e');if(R.a34853)ifd(R.a34853,'g');return R}
+const imgGps=(a,r)=>Array.isArray(a)&&a.length>=3?(a[0]+a[1]/60+a[2]/3600)*(/[SW]/i.test(r)?-1:1):null;
+const IMG_SOS=[['1:1','1:1 Persegi, post Instagram (1080×1080)',1080,1080],['4:5','4:5 Potret, Instagram (1080×1350)',1080,1350],['9:16','9:16 Story / Reels / TikTok (1080×1920)',1080,1920],['16:9','16:9 Lanskap / thumbnail YouTube (1280×720)',1280,720],['3:2','3:2 Foto (1800×1200)',1800,1200],['4:3','4:3 (1600×1200)',1600,1200],['2:3','2:3 Potret (1200×1800)',1200,1800],['yt','Banner YouTube (2560×1440)',2560,1440],['fb','Sampul Facebook (820×312)',820,312],['x','Header X / Twitter (1500×500)',1500,500],['li','Banner LinkedIn (1584×396)',1584,396],['dc','Banner Discord (960×540)',960,540],['a4','A4 potret, 300 dpi (2480×3508)',2480,3508],['custom','Ukuran sendiri (isi lebar & tinggi)',0,0]];
+/* 1. Pisah gambar (grid) */
+CVX.splitimg={id:'splitimg',t:'Pisah Gambar (Grid)',i:'🧩',d:'Bagi satu gambar menjadi petak-petak (2×2, 3×3, dll.) untuk grid Instagram, carousel, atau bahan cetak. Tiap petak diberi nomor urut. Diproses di perangkat.',multi:1,lib:[],acc:IMACC,accLabel:IMACL,fi:'🧩',
+ opt:[['tpl','Template cepat','select',[['','Pilih sendiri (isi baris & kolom)'],['2x2','2 × 2'],['3x3','3 × 3 (grid Instagram)'],['1x2','1 × 2'],['2x1','2 × 1'],['1x3','1 × 3 (carousel)'],['3x1','3 × 1'],['4x1','4 × 1'],['2x3','2 × 3'],['3x2','3 × 2'],['3x4','3 × 4'],['4x3','4 × 3']],'3x3'],['r','Baris (bila template kosong)','number',[1,10],3],['c','Kolom (bila template kosong)','number',[1,10],3],['fmt','Format hasil','select',[['png','PNG'],['jpg','JPG'],['webp','WebP']],'png'],['q','Kualitas JPG/WebP (%)','number',[10,100],92]],
+ run:async(fs,o,P)=>{let r=+o.r||1,c=+o.c||1;if(o.tpl)[r,c]=o.tpl.split('x').map(Number);r=Math.max(1,Math.min(10,r));c=Math.max(1,Math.min(10,c));const outs=[];
+  for(const[n,f]of fs.entries()){const im=await imgC(f),W=im.width,H=im.height;if(W<c||H<r)throw new Error('Gambar terlalu kecil untuk dibagi '+r+'×'+c+'.');
+   for(let i=0;i<r;i++)for(let j=0;j<c;j++){const k=i*c+j;P(f.name+' – petak '+(k+1)+'/'+r*c,(n+k/(r*c))/fs.length);const x0=Math.round(j*W/c),x1=Math.round((j+1)*W/c),y0=Math.round(i*H/r),y1=Math.round((i+1)*H/r),[d,x]=imgNew(x1-x0,y1-y0);x.drawImage(im,x0,y0,x1-x0,y1-y0,0,0,d.width,d.height);outs.push({name:cvBase(f.name)+'_'+imgP2(k+1)+'_b'+(i+1)+'k'+(j+1)+'.'+o.fmt,blob:await imgBlob(d,o.fmt,o.q)})}}
+  return{outs,note:r*c+' petak per gambar, bernomor urut kiri→kanan lalu atas→bawah. Untuk grid Instagram, unggah dari nomor terbesar hingga nomor 1 agar urutan tampil benar.'}}};
+/* 2. Poster cetak (blok kertas) */
+CVX.posterpdf={id:'posterpdf',t:'Poster Cetak (Blok Kertas)',i:'🖨️',d:'Pecah satu gambar besar menjadi beberapa lembar kertas (A4, A3, dll.) lalu cetak dan tempel menjadi poster. Hasil berupa PDF dengan penanda potong dan nomor lembar.',lib:[],acc:IMACC,accLabel:IMACL,fi:'🖨️',
+ opt:[['r','Jumlah lembar ke bawah','number',[1,10],2],['c','Jumlah lembar ke samping','number',[1,10],2],['ps','Ukuran kertas','select',[['a4','A4'],['a3','A3'],['letter','Letter'],['legal','Legal']],'a4'],['ori','Orientasi kertas','select',[['auto','Otomatis'],['p','Potret'],['l','Lanskap']],'auto'],['mg','Margin kertas (mm)','number',[0,30],8],['ov','Tumpang tindih untuk menempel (mm)','number',[0,20],6],['gd','Penanda potong & nomor lembar','check',null,1]],
+ run:async(fs,o,P)=>{const im=await imgC(fs[0],5000),W=im.width,H=im.height,r=Math.max(1,Math.min(10,o.r|0)),c=Math.max(1,Math.min(10,o.c|0)),mm=72/25.4,bw=W/c,bh=H/r;let[pw,ph]={a4:[595.28,841.89],a3:[841.89,1190.55],letter:[612,792],legal:[612,1008]}[o.ps];
+  if(o.ori=='l'||(o.ori=='auto'&&bw>bh))[pw,ph]=[ph,pw];const mg=o.mg*mm,ov=o.ov*mm,k=Math.min((pw-2*mg-ov)/bw,(ph-2*mg-ov)/bh);if(!(k>0))throw new Error('Margin terlalu besar untuk ukuran kertas.');
+  const pages=[];for(let i=0;i<r;i++)for(let j=0;j<c;j++){const n=i*c+j;P('Menyusun lembar '+(n+1)+'/'+r*c,n/(r*c));const sx=j*bw,sy=i*bh,sw=bw+(j<c-1?ov/k:0),sh=bh+(i<r-1?ov/k:0),[d,x]=imgNew(sw,sh);x.drawImage(im,sx,sy,sw,sh,0,0,d.width,d.height);
+   const jb=await imgBlob(d,'jpg',90),jpg=new Uint8Array(await jb.arrayBuffer()),X0=mg,Y0=mg,X1=mg+bw*k,Y1=mg+bh*k,L=Math.min(8,mg-1),ln=[];
+   if(o.gd&&L>=3){[[X0,Y0,-1,-1],[X1,Y0,1,-1],[X0,Y1,-1,1],[X1,Y1,1,1]].forEach(([a,b,sx2,sy2])=>{ln.push([a,b,a+sx2*L,b],[a,b,a,b+sy2*L])})}
+   pages.push({jpg,iw:d.width,ih:d.height,x:mg,y:mg,w:sw*k,h:sh*k,lines:ln,txt:o.gd&&mg>=10?[mg,ph-mg/2+2,'Lembar baris '+(i+1)+' kolom '+(j+1)+' ('+(n+1)+' dari '+r*c+')']:null})}
+  return{outs:[{name:'poster_cetak.pdf',blob:imgPdf(pages,pw,ph),note:r*c+' lembar'}],note:'Ukuran poster jadi ± '+Math.round(c*bw*k/mm)+' × '+Math.round(r*bh*k/mm)+' mm. Cetak tanpa skala otomatis ("Actual size") lalu tempel tiap lembar pada area tumpang tindihnya.'}}};
+/* 3. Gabung gambar */
+CVX.mergeimg={id:'mergeimg',t:'Gabung Gambar',i:'🧷',d:'Gabungkan beberapa gambar menjadi satu: disusun ke bawah atau ke samping. Atur urutan dengan tombol ▲▼.',multi:1,min:2,lib:[],acc:IMACC,accLabel:IMACL,fi:'🧷',
+ opt:[['dir','Susunan','select',[['v','Ke bawah (vertikal)'],['h','Ke samping (horizontal)']],'v'],['fit','Ukuran','select',[['same','Samakan lebar/tinggi'],['asli','Ukuran asli']],'same'],['al','Perataan','select',[['c','Tengah'],['s','Awal (kiri/atas)'],['e','Akhir (kanan/bawah)']],'c'],['gap','Jarak antar gambar (px)','number',[0,200],0],['bg','Warna latar','color',null,'#ffffff'],['fmt','Format hasil','select',[['png','PNG'],['jpg','JPG'],['webp','WebP']],'jpg'],['q','Kualitas JPG/WebP (%)','number',[10,100],92]],
+ run:async(fs,o,P)=>{const cs=[];for(const[i,f]of fs.entries()){P(f.name,i/fs.length*.6);cs.push(await imgC(f,4000))}const V=o.dir=='v',g=+o.gap||0;let L;
+  if(o.fit=='same'){const T=V?Math.max(...cs.map(c=>c.width)):Math.max(...cs.map(c=>c.height));L=cs.map(c=>({c,w:V?T:c.width*T/c.height,h:V?c.height*T/c.width:T}))}else L=cs.map(c=>({c,w:c.width,h:c.height}));
+  const mx=Math.max(...L.map(a=>V?a.w:a.h)),tot=L.reduce((s,a)=>s+(V?a.h:a.w),0)+g*(L.length-1);if((V?mx:tot)*(V?tot:mx)>1.2e8)throw new Error('Hasil gabungan terlalu besar. Perkecil gambar atau pakai opsi "Samakan".');
+  const[d,x]=imgNew(V?mx:tot,V?tot:mx);x.fillStyle=o.bg;x.fillRect(0,0,d.width,d.height);let p=0;
+  L.forEach(a=>{const sz=V?a.w:a.h,off=o.al=='c'?(mx-sz)/2:o.al=='e'?mx-sz:0;x.drawImage(a.c,V?off:p,V?p:off,a.w,a.h);p+=(V?a.h:a.w)+g});
+  return[{name:'gabungan.'+o.fmt,blob:await imgBlob(d,o.fmt,o.q),note:d.width+'×'+d.height+' px'}]}};
+/* 4. Tumpuk gambar */
+CVX.overlayimg={id:'overlayimg',t:'Tumpuk Gambar (Overlay)',i:'🗂️',d:'Letakkan satu gambar di atas gambar lain (stiker, logo, bingkai, tekstur). Gambar PERtama = latar; gambar berikutnya ditumpuk. Atur urutan dengan ▲▼.',multi:1,min:2,lib:[],acc:IMACC,accLabel:IMACL,fi:'🗂️',
+ opt:[['pos','Posisi','select',[['c','Tengah'],['tl','Kiri atas'],['t','Atas'],['tr','Kanan atas'],['l','Kiri'],['r','Kanan'],['bl','Kiri bawah'],['b','Bawah'],['br','Kanan bawah']],'br'],['s','Lebar gambar atas (% lebar latar)','number',[1,100],30],['op','Opasitas (%)','number',[1,100],100],['mg','Jarak dari tepi (% lebar)','number',[0,40],3],['rot','Putar gambar atas (derajat)','number',[-180,180],0],['bl','Mode campur','select',[['source-over','Normal'],['multiply','Multiply (menggelapkan)'],['screen','Screen (mencerahkan)'],['overlay','Overlay'],['darken','Darken'],['lighten','Lighten'],['soft-light','Soft light']],'source-over'],['fmt','Format hasil','select',[['png','PNG'],['jpg','JPG'],['webp','WebP']],'png'],['q','Kualitas JPG/WebP (%)','number',[10,100],92]],
+ run:async(fs,o,P)=>{const base=await imgC(fs[0],4000),[d,x]=imgNew(base.width,base.height);x.drawImage(base,0,0);
+  for(const[i,f]of fs.slice(1).entries()){P(f.name,(i+1)/fs.length);const ov=await imgC(f,3000),w=d.width*o.s/100,h=ov.height*w/ov.width,m=d.width*o.mg/100,px=o.pos.includes('l')?m:o.pos.includes('r')?d.width-w-m:(d.width-w)/2,py=o.pos.includes('t')?m:o.pos.includes('b')&&o.pos!='b'?d.height-h-m:o.pos=='b'?d.height-h-m:(d.height-h)/2;
+   x.save();x.globalAlpha=o.op/100;x.globalCompositeOperation=o.bl;x.translate(px+w/2,py+h/2);x.rotate(o.rot*Math.PI/180);x.drawImage(ov,-w/2,-h/2,w,h);x.restore()}
+  return[{name:cvBase(fs[0].name)+'_overlay.'+o.fmt,blob:await imgBlob(d,o.fmt,o.q)}]}};
+/* 5. Efek cermin */
+imgT('mirrorimg','Efek Cermin (Simetri)','🪞','Buat gambar simetris: salin satu sisi sebagai bayangan cermin sisi lainnya, atau kaleidoskop empat arah.',[['m','Jenis cermin','select',[['lr','Kiri → kanan (sisi kiri dicerminkan)'],['rl','Kanan → kiri'],['tb','Atas → bawah'],['bt','Bawah → atas'],['quad','Empat arah (kaleidoskop)'],['dbl','Gandakan berdampingan (lebar ×2)']],'lr']],
+ (c,o)=>{const W=c.width,H=c.height,hw=Math.floor(W/2),hh=Math.floor(H/2),[d,x]=imgNew(o.m=='dbl'?W*2:W,H);
+  const put=(sx,sy,sw,sh,dx,dy,fx,fy)=>{x.save();x.translate(dx+(fx?sw:0),dy+(fy?sh:0));x.scale(fx?-1:1,fy?-1:1);x.drawImage(c,sx,sy,sw,sh,0,0,sw,sh);x.restore()};
+  if(o.m=='lr'){put(0,0,hw,H,0,0);put(0,0,hw,H,hw,0,1)}else if(o.m=='rl'){put(W-hw,0,hw,H,W-hw,0);put(W-hw,0,hw,H,W-2*hw,0,1)}
+  else if(o.m=='tb'){put(0,0,W,hh,0,0);put(0,0,W,hh,0,hh,0,1)}else if(o.m=='bt'){put(0,H-hh,W,hh,0,H-hh);put(0,H-hh,W,hh,0,H-2*hh,0,1)}
+  else if(o.m=='quad'){put(0,0,hw,hh,0,0);put(0,0,hw,hh,hw,0,1);put(0,0,hw,hh,0,hh,0,1);put(0,0,hw,hh,hw,hh,1,1)}
+  else{x.drawImage(c,0,0);x.save();x.translate(W*2,0);x.scale(-1,1);x.drawImage(c,0,0);x.restore()}return d});
+/* 6. Warna HSL & recolor */
+imgT('hslimg','Warna HSL & Recolor','🌈','Geser warna (hue), saturasi, kecerahan, suhu warna, beri tint, atau ubah menjadi satu warna (duotone).',[['h','Geser warna / hue (°)','number',[-180,180],0],['s','Saturasi (%)','number',[-100,100],0],['l','Kecerahan / lightness (%)','number',[-100,100],0],['tp','Suhu warna (− dingin, + hangat)','number',[-100,100],0],['mono','Ubah menjadi satu warna (duotone)','check',null,0],['tc','Warna tint / duotone','color',null,'#d97706'],['ts','Kekuatan tint (%)','number',[0,100],0]],
+ (c,o)=>{const tc=imgHex(o.tc),k=o.mono?1:o.ts/100,H=o.h/360,S=o.s/100,Lg=o.l/100,T=o.tp*.6;return imgPx(c,a=>{for(let i=0;i<a.length;i+=4){let r=a[i],g=a[i+1],b=a[i+2];
+   if(H||S||Lg){let[h,s,l]=imgRgb2Hsl(r,g,b);h+=H;s=S>=0?s+(1-s)*S:s*(1+S);l=Lg>=0?l+(1-l)*Lg:l*(1+Lg);[r,g,b]=imgHsl2Rgb(h,Math.max(0,Math.min(1,s)),Math.max(0,Math.min(1,l)))}
+   if(T){r+=T;b-=T}
+   if(k){const lu=.299*r+.587*g+.114*b,u=lu<128?lu/128:1,w=lu<128?0:(lu-128)/127,dr=lu<128?tc[0]*u:tc[0]+(255-tc[0])*w,dg=lu<128?tc[1]*u:tc[1]+(255-tc[1])*w,db=lu<128?tc[2]*u:tc[2]+(255-tc[2])*w;r=r*(1-k)+dr*k;g=g*(1-k)+dg*k;b=b*(1-k)+db*k}
+   a[i]=imgCl(r);a[i+1]=imgCl(g);a[i+2]=imgCl(b)}})});
+/* 7. Efek gambar */
+imgT('fxefek','Efek Gambar','✨','Pikselasi, penajaman, posterisasi, glow, reduksi noise, ekualisasi histogram (perbaiki kontras), dan vignette.',[['e','Efek','select',[['pixel','Pikselasi'],['sharp','Penajaman (sharpen)'],['poster','Posterisasi'],['glow','Glow (cahaya lembut)'],['denoise','Reduksi noise'],['eq','Ekualisasi histogram'],['vig','Vignette (tepi gelap)']],'pixel'],['k','Kekuatan (1–100)','number',[1,100],40]],
+ (c,o)=>{const k=o.k,W=c.width,H=c.height;
+  if(o.e=='pixel'){const b=Math.max(2,Math.round(Math.max(W,H)*k/500)),[s,sx]=imgNew(Math.ceil(W/b),Math.ceil(H/b));sx.drawImage(c,0,0,s.width,s.height);const[d,x]=imgNew(W,H);x.imageSmoothingEnabled=false;x.drawImage(s,0,0,s.width,s.height,0,0,s.width*b,s.height*b);return d}
+  if(o.e=='sharp'){const s=k/40;return imgPx(c,(a,w,h)=>{const src=new Uint8ClampedArray(a);for(let y=1;y<h-1;y++)for(let i=1;i<w-1;i++){const p=(y*w+i)*4;for(let q=0;q<3;q++)a[p+q]=src[p+q]*(1+4*s)-s*(src[p-4+q]+src[p+4+q]+src[p-w*4+q]+src[p+w*4+q])}})}
+  if(o.e=='poster'){const n=Math.max(2,Math.round(17-k*.15)),f=255/(n-1);return imgPx(c,a=>{for(let i=0;i<a.length;i+=4)for(let q=0;q<3;q++)a[i+q]=Math.round(Math.round(a[i+q]/255*(n-1))*f)})}
+  if(o.e=='glow'){const bl=imgBlurC(c,Math.max(2,Math.round(Math.max(W,H)*k/1500))),[d,x]=imgNew(W,H);x.drawImage(c,0,0);x.globalCompositeOperation='screen';x.globalAlpha=Math.min(1,k/100+.2);x.drawImage(bl,0,0);return d}
+  if(o.e=='denoise'){const m=imgLim(c,3000),pass=k>60?2:1;for(let t=0;t<pass;t++)imgPx(m,(a,w,h)=>{const src=new Uint8ClampedArray(a),v=new Array(9);for(let y=1;y<h-1;y++)for(let i=1;i<w-1;i++){const p=(y*w+i)*4;for(let q=0;q<3;q++){let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)v[n++]=src[p+(dy*w+dx)*4+q];v.sort((A,B)=>A-B);a[p+q]=v[4]}}});return m}
+  if(o.e=='eq')return imgPx(c,a=>{const hs=new Uint32Array(256);for(let i=0;i<a.length;i+=4)hs[Math.round(.299*a[i]+.587*a[i+1]+.114*a[i+2])]++;const n=a.length/4,cd=new Float64Array(256);let s=0,m0=0;for(let i=0;i<256;i++){s+=hs[i];cd[i]=s;if(!m0&&s)m0=s}const mp=i=>n>m0?(cd[i]-m0)/(n-m0)*255:i;
+   for(let i=0;i<a.length;i+=4){const lu=Math.round(.299*a[i]+.587*a[i+1]+.114*a[i+2]),f=lu?mp(lu)/lu:1;a[i]=imgCl(a[i]*f);a[i+1]=imgCl(a[i+1]*f);a[i+2]=imgCl(a[i+2]*f)}});
+  const[d,x]=imgNew(W,H);x.drawImage(c,0,0);const g=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.25,W/2,H/2,Math.hypot(W,H)/2);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,'+Math.min(.95,k/100)+')');x.fillStyle=g;x.fillRect(0,0,W,H);return d});
+/* 8. Ubah rasio & ukuran media sosial */
+imgT('ratiocanvas','Ubah Rasio & Ukuran Sosial Media','📱','Ubah gambar ke rasio/ukuran siap unggah (Instagram, Story, YouTube, Facebook, X, LinkedIn, A4, atau ukuran sendiri): potong penuh, atau muat utuh dengan latar warna/blur.',[['p','Ukuran tujuan','select',IMG_SOS.map(a=>[a[0],a[1]]),'1:1'],['w','Ukuran sendiri: lebar (px)','number',[1,10000],1080],['h','Ukuran sendiri: tinggi (px)','number',[1,10000],1080],['sz','Resolusi hasil','select',[['fix','Ukuran piksel tujuan'],['nat','Pertahankan resolusi gambar (hanya rasio)']],'fix'],['m','Cara menyesuaikan','select',[['cover','Potong agar penuh'],['contain','Muat utuh + latar warna'],['blur','Muat utuh + latar blur']],'cover'],['bg','Warna latar','color',null,'#ffffff']],
+ (c,o)=>{const P=IMG_SOS.find(a=>a[0]==o.p)||IMG_SOS[0];let tw=P[2],th=P[3];if(o.p=='custom'){tw=o.w;th=o.h}if(!(tw>0&&th>0))throw new Error('Ukuran tujuan tidak valid.');const ra=tw/th;
+  if(o.sz=='nat'){const wide=c.width/c.height>ra;if(o.m=='cover'){if(wide){th=c.height;tw=th*ra}else{tw=c.width;th=tw/ra}}else{if(wide){tw=c.width;th=tw/ra}else{th=c.height;tw=th*ra}}}
+  if(tw*th>1.2e8)throw new Error('Ukuran hasil terlalu besar.');const[d,x]=imgNew(tw,th);
+  if(o.m=='cover'){const s=Math.max(tw/c.width,th/c.height),w=c.width*s,h=c.height*s;x.drawImage(c,(tw-w)/2,(th-h)/2,w,h);return d}
+  if(o.m=='blur'){const s=Math.max(tw/c.width,th/c.height),w=c.width*s,h=c.height*s;x.drawImage(imgBlurC(c,Math.max(6,c.width/60)),(tw-w)/2,(th-h)/2,w,h);x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,0,tw,th)}else{x.fillStyle=o.bg;x.fillRect(0,0,tw,th)}
+  const s=Math.min(tw/c.width,th/c.height),w=c.width*s,h=c.height*s;x.drawImage(c,(tw-w)/2,(th-h)/2,w,h);return d});
+/* 9. Info gambar & EXIF */
+CVX.infoimg={id:'infoimg',t:'Info Gambar & EXIF',i:'ℹ️',d:'Lihat ukuran, rasio aspek, dan metadata EXIF (kamera, waktu, lokasi GPS). Untuk membuat salinan tanpa EXIF, gunakan "Konversi Gambar".',multi:1,lib:[],acc:IMACC,accLabel:IMACL,fi:'ℹ️',go:'🔍 Periksa',opt:[],
+ run:async(fs,o,P)=>{const outs=[],gc=(a,b)=>b?gc(b,a%b):a;
+  for(const[n,f]of fs.entries()){P(f.name,n/fs.length);let w=0,h=0;try{const bm=await createImageBitmap(f);w=bm.width;h=bm.height}catch(e){try{const c=await imgC(f);w=c.width;h=c.height}catch(e2){}}
+   const L=['Nama file      : '+f.name,'Jenis          : '+(f.type||'tidak diketahui'),'Ukuran file    : '+cvKB(f.size)+' ('+f.size+' byte)'];
+   if(w){const g=gc(w,h);L.push('Dimensi        : '+w+' × '+h+' px','Megapiksel     : '+(w*h/1e6).toFixed(2)+' MP','Rasio aspek    : '+(w/g)+':'+(h/g)+' ('+(w/h).toFixed(3)+')','Orientasi      : '+(w>h?'Lanskap':w<h?'Potret':'Persegi'))}
+   let X=null;if(/jpe?g/i.test(f.type+f.name)){try{X=imgExif(await f.arrayBuffer())}catch(e){}}
+   if(X){const OR={1:'Normal',3:'Putar 180°',6:'Putar 90° kanan',8:'Putar 90° kiri'},ex=X.e33434,fn=X.e33437;L.push('','── EXIF ──');
+    [['Merek kamera',X.a271],['Model kamera',X.a272],['Perangkat lunak',X.a305],['Tanggal ambil',X.e36867||X.a306],['Waktu rana',ex?(ex<1?'1/'+Math.round(1/ex)+' dtk':ex+' dtk'):null],['Bukaan (f)',fn?'f/'+(+fn).toFixed(1):null],['ISO',X.e34855],['Panjang fokus',X.e37386?(+X.e37386).toFixed(1)+' mm':null],['Lensa',X.e42036],['Orientasi',X.a274?OR[X.a274]||X.a274:null],['Resolusi cetak',X.a282?Math.round(X.a282)+' dpi':null]].forEach(([k,v])=>{if(v!=null&&v!=='')L.push(k.padEnd(15)+': '+v)});
+    const la=imgGps(X.g2,X.g1),lo=imgGps(X.g4,X.g3);if(la!=null&&lo!=null)L.push('Lokasi GPS     : '+la.toFixed(6)+', '+lo.toFixed(6),'Peta           : https://www.google.com/maps?q='+la.toFixed(6)+','+lo.toFixed(6),'','⚠️ Foto ini menyimpan lokasi. Hapus EXIF (Konversi Gambar) sebelum dibagikan bila perlu.')}
+   else L.push('','EXIF: tidak ditemukan (atau format file bukan JPEG).');
+   const tx=L.join('\n');outs.push({name:cvBase(f.name)+'_info.txt',blob:new Blob([tx],{type:'text/plain;charset=utf-8'}),text:tx})}
+  return outs}};
+/* 10. Luruskan gambar */
+imgT('straighten','Luruskan Gambar','📐','Putar gambar dengan sudut bebas untuk meluruskan foto miring (mis. foto buku atau papan tulis). Sudut kosong bisa dipotong otomatis.',[['a','Sudut putar (°, + searah jarum jam)','number',[-45,45,.1],0],['m','Sudut kosong','select',[['crop','Potong otomatis'],['fill','Isi dengan warna'],['trans','Transparan (pilih format PNG)']],'crop'],['bg','Warna isi','color',null,'#ffffff']],
+ (c,o)=>{const a=Math.abs(o.a)*Math.PI/180,W=c.width,H=c.height,co=Math.cos(a),si=Math.sin(a);let w=W,h=H;if(o.m=='crop'){const s=Math.min(W/(W*co+H*si),H/(W*si+H*co));w=W*s;h=H*s}
+  const[d,x]=imgNew(w,h);if(o.m=='fill'){x.fillStyle=o.bg;x.fillRect(0,0,d.width,d.height)}x.translate(d.width/2,d.height/2);x.rotate(o.a*Math.PI/180);x.drawImage(c,-W/2,-H/2);return d});
+/* 11. Lingkaran & sudut bulat */
+imgT('roundimg','Lingkaran & Sudut Bulat','⭕','Potong gambar menjadi lingkaran, elips, atau persegi bersudut bulat (hasil PNG transparan, cocok untuk foto profil).',[['sh','Bentuk','select',[['circle','Lingkaran (potong di tengah)'],['round','Sudut membulat'],['ellipse','Elips']],'circle'],['rd','Kebulatan sudut (% sisi terpendek)','number',[1,50],20],['bgm','Latar di luar bentuk','select',[['t','Transparan'],['c','Warna']],'t'],['bg','Warna latar','color',null,'#ffffff']],
+ (c,o)=>{let w=c.width,h=c.height,sx=0,sy=0;if(o.sh=='circle'){const s=Math.min(w,h);sx=(w-s)/2;sy=(h-s)/2;w=h=s}const[d,x]=imgNew(w,h);if(o.bgm=='c'){x.fillStyle=o.bg;x.fillRect(0,0,w,h)}x.save();
+  if(o.sh=='round')imgPath(x,w,h,Math.min(w,h)*o.rd/100);else{x.beginPath();x.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);x.closePath()}x.clip();x.drawImage(c,sx,sy,w,h,0,0,w,h);x.restore();return d},null,'png');
+/* 12. Hapus warna / green screen */
+imgT('chroma','Hapus Warna (Green Screen)','🟩','Hapus warna latar tertentu (mis. green screen/layar hijau atau latar biru) di seluruh gambar. Hasil PNG transparan.',[['k','Warna yang dihapus','select',[['green','Hijau (green screen)'],['blue','Biru (blue screen)'],['auto','Otomatis (warna sudut gambar)'],['custom','Warna pilihan']],'green'],['kc','Warna pilihan','color',null,'#00b140'],['tol','Toleransi','number',[1,100],40],['ft','Kehalusan tepi','number',[0,50],10],['sp','Kurangi pantulan warna di tepi (despill)','check',null,1]],
+ (c,o)=>{const x=c.getContext('2d'),W=c.width,H=c.height;let key;if(o.k=='custom')key=imgHex(o.kc);else if(o.k=='auto'){const d=[[0,0],[W-1,0],[0,H-1],[W-1,H-1]].map(([i,j])=>x.getImageData(i,j,1,1).data);key=[0,1,2].map(q=>d.reduce((s,v)=>s+v[q],0)/4)}else key=o.k=='blue'?[0,71,187]:[0,177,64];
+  const kh=imgRgb2Hsl(...key)[0],T=o.tol/100*180,F=Math.max(1,o.ft/100*180);return imgPx(c,a=>{for(let i=0;i<a.length;i+=4){const r=a[i],g=a[i+1],b=a[i+2],ds=Math.hypot(r-key[0],g-key[1],b-key[2]);let al=1;
+   const[hh,ss]=imgRgb2Hsl(r,g,b);let dh=Math.abs(hh-kh);dh=Math.min(dh,1-dh)*360;const near=ds<T*1.2||(ss>.18&&dh<T/2.5&&o.k!='auto'&&o.k!='custom');
+   if(ds<=T)al=0;else if(ds<T+F)al=(ds-T)/F;if(o.k!='auto'&&o.k!='custom'&&ss>.18&&dh<T/3)al=Math.min(al,Math.max(0,(dh-T/3+F/6)/(F/3||1)));
+   a[i+3]=Math.round(a[i+3]*Math.max(0,Math.min(1,al)));if(o.sp&&al>0&&al<1.01&&(o.k=='green'||o.k=='blue'||o.k=='auto'||o.k=='custom')){if(o.k=='blue'){const m=Math.max(r,g);if(b>m)a[i+2]=m}else{const m=Math.max(r,b);if(g>m)a[i+1]=m}}}})},null,'png');
+/* 13. Bingkai, stroke & grid */
+imgT('frameimg','Bingkai, Garis Tepi & Grid','🖼️','Tambahkan bingkai/stroke, jarak dalam (padding), sudut membulat, bayangan, dan garis grid (baris × kolom) di atas foto.',[['bw','Tebal bingkai (px)','number',[0,300],20],['bc','Warna bingkai','color',null,'#111827'],['pw','Jarak dalam / padding (px)','number',[0,300],0],['pc','Warna padding','color',null,'#ffffff'],['rd','Sudut luar membulat (px)','number',[0,300],0],['sd','Bayangan','check',null,0],['gr','Grid: jumlah baris (0 = tanpa grid)','number',[0,30],0],['gc','Grid: jumlah kolom (0 = tanpa grid)','number',[0,30],0],['gt','Grid: tebal garis (px)','number',[1,20],2],['gcol','Grid: warna garis','color',null,'#ffffff'],['go','Grid: opasitas (%)','number',[10,100],70]],
+ (c,o)=>{const e=o.bw+o.pw,sh=o.sd?Math.round(Math.max(c.width,c.height)*.03)+8:0,W=c.width+2*e,H=c.height+2*e,[d,x]=imgNew(W+2*sh,H+2*sh);x.translate(sh,sh);
+  if(o.sd){x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=sh*.8;x.shadowOffsetY=sh*.25;x.fillStyle='#000';imgPath(x,W,H,o.rd);x.fill();x.restore()}
+  x.save();imgPath(x,W,H,o.rd);x.clip();x.fillStyle=o.bc;x.fillRect(0,0,W,H);if(o.pw>0){x.fillStyle=o.pc;x.fillRect(o.bw,o.bw,W-2*o.bw,H-2*o.bw)}x.drawImage(c,e,e);
+  if(o.gr>0||o.gc>0){x.globalAlpha=o.go/100;x.fillStyle=o.gcol;for(let i=1;i<o.gc;i++)x.fillRect(e+c.width*i/o.gc-o.gt/2,e,o.gt,c.height);for(let j=1;j<o.gr;j++)x.fillRect(e,e+c.height*j/o.gr-o.gt/2,c.width,o.gt)}x.restore();return d});
+/* 14. Histogram & kanal RGB */
+CVX.histimg={id:'histimg',t:'Histogram & Kanal RGB',i:'📊',d:'Analisis warna gambar: grafik histogram (merah, hijau, biru, kecerahan), ringkasan statistik, dan pemisahan kanal R/G/B.',multi:1,lib:[],acc:IMACC,accLabel:IMACL,fi:'📊',go:'📊 Analisis',
+ opt:[['ch','Sertakan gambar kanal merah, hijau, dan biru','check',null,1]],
+ run:async(fs,o,P)=>{const outs=[];
+  for(const[n,f]of fs.entries()){P(f.name,n/fs.length);const c=imgLim(await imgC(f),1600),x=c.getContext('2d'),a=x.getImageData(0,0,c.width,c.height).data,H=[new Uint32Array(256),new Uint32Array(256),new Uint32Array(256),new Uint32Array(256)];let sm=0,sq=0,np=0;
+   for(let i=0;i<a.length;i+=4){if(a[i+3]<8)continue;H[0][a[i]]++;H[1][a[i+1]]++;H[2][a[i+2]]++;const l=Math.round(.299*a[i]+.587*a[i+1]+.114*a[i+2]);H[3][l]++;sm+=l;sq+=l*l;np++}
+   const mean=sm/(np||1),sd=Math.sqrt(Math.max(0,sq/(np||1)-mean*mean)),mx=Math.max(1,...H.flatMap(h=>Array.from(h.slice(1,255)))),[d,g]=imgNew(768,360);g.fillStyle='#fff';g.fillRect(0,0,768,360);g.strokeStyle='#ddd';for(let i=0;i<=4;i++){g.beginPath();g.moveTo(30,20+i*75);g.lineTo(750,20+i*75);g.stroke()}
+   [['#ef4444',0],['#22c55e',1],['#3b82f6',2],['#111827',3]].forEach(([col,k])=>{g.beginPath();g.moveTo(30,320);for(let v=0;v<256;v++)g.lineTo(30+v*720/255,320-Math.min(1,H[k][v]/mx)*300);g.lineTo(750,320);g.closePath();g.globalAlpha=k==3?.18:.28;g.fillStyle=col;g.fill();g.globalAlpha=1;g.strokeStyle=col;g.lineWidth=1.5;g.stroke()});
+   g.fillStyle='#374151';g.font='13px sans-serif';g.fillText('0',28,340);g.fillText('255',728,340);g.fillText('Histogram: merah, hijau, biru, kecerahan (abu-abu)',30,356);
+   const txt='Gambar: '+f.name+' ('+c.width+'×'+c.height+' px dianalisis)\nKecerahan rata-rata : '+mean.toFixed(1)+' / 255 ('+Math.round(mean/2.55)+'%)\nKontras (simpangan baku): '+sd.toFixed(1)+'\nPenilaian: '+(mean<80?'cenderung gelap':mean>175?'cenderung terang':'pencahayaan seimbang')+', '+(sd<40?'kontras rendah':sd>75?'kontras tinggi':'kontras sedang');
+   outs.push({name:cvBase(f.name)+'_histogram.png',blob:await imgBlob(d,'png',100),img:true,text:txt});
+   if(o.ch)for(const[q,nm,col]of[[0,'merah',[255,0,0]],[1,'hijau',[0,255,0]],[2,'biru',[0,0,255]]]){const[cc,cx]=imgNew(c.width,c.height),im=cx.createImageData(c.width,c.height);for(let i=0;i<a.length;i+=4){im.data[i]=col[0]?a[i+q]:0;im.data[i+1]=col[1]?a[i+q]:0;im.data[i+2]=col[2]?a[i+q]:0;im.data[i+3]=255}cx.putImageData(im,0,0);outs.push({name:cvBase(f.name)+'_kanal_'+nm+'.png',blob:await imgBlob(cc,'png',100)})}}
+  return outs}};
 
 /* ---------- Dokumen, Ebook, Arsip & Utilitas (setara FreeConvert) ---------- */
 CVX.sheetcv={id:'sheetcv',t:'Spreadsheet & Data',i:'📊',d:'Ubah antar Excel (XLSX/XLS/ODS), CSV, JSON, dan HTML. Semua sheet ikut diproses.',multi:1,lib:[],acc:'.xlsx,.xls,.ods,.csv,.tsv,.json',accLabel:'XLSX, XLS, ODS, CSV, TSV, JSON',fi:'📊',
