@@ -22,6 +22,9 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().setStatusBarColor(android.graphics.Color.BLACK);
+        getWindow().setNavigationBarColor(android.graphics.Color.BLACK);
+        getWindow().getDecorView().setSystemUiVisibility(0);
         web = new WebView(this);
         web.setFitsSystemWindows(true);
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
