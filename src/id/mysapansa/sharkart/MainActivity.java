@@ -100,26 +100,38 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() { voice.shutdown(); super.onDestroy(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); }
     private void hideSplash() {
-        if (splash == null) return;
-        ((android.view.ViewGroup) splash.getParent()).removeView(splash);
-        splash = null;
+        if (splash != null) splash.leave();
     }
+    private static final String UPDATE_URL = "https://github.com/sdnngandul01sumberlawang/MySAPANSA/releases";
+
     private void showMenu() {
-        AlertDialog.Builder d = new AlertDialog.Builder(this).setTitle("MySAPANSA")
-            .setMessage("Apakah Anda ingin keluar?")
-            .setPositiveButton("Keluar", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface x, int w) { finish(); }
-            })
-            .setNeutralButton("Refresh", new DialogInterface.OnClickListener() {
-                @Override public void onClick(DialogInterface x, int w) {
-                    web.stopLoading();
-                    if (failed) web.loadUrl(lastUrl); else web.reload();
-                }
-            });
-        if (web.canGoBack()) d.setNegativeButton("Kembali", new DialogInterface.OnClickListener() {
-            @Override public void onClick(DialogInterface x, int w) { web.goBack(); }
-        });
-        else d.setNegativeButton("Tidak", null);
+        LinearLayout row = new LinearLayout(this);
+        int pad = Math.round(8 * getResources().getDisplayMetrics().density);
+        row.setPadding(pad, pad, pad, pad);
+        final AlertDialog d = new AlertDialog.Builder(this).setTitle("MySAPANSA")
+            .setMessage("Apakah Anda ingin keluar?").setView(row).create();
+        button(row, d, "Refresh", new Runnable() { @Override public void run() {
+            web.stopLoading();
+            if (failed) web.loadUrl(lastUrl); else web.reload();
+        }});
+        button(row, d, "Update", new Runnable() { @Override public void run() { open(UPDATE_URL); } });
+        row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        final boolean back = web.canGoBack();
+        button(row, d, back ? "Kembali" : "Tidak", new Runnable() { @Override public void run() { if (back) web.goBack(); } });
+        button(row, d, "Keluar", new Runnable() { @Override public void run() { finish(); } });
         d.show();
+    }
+    private void button(LinearLayout row, final AlertDialog d, String text, final Runnable action) {
+        Button b = new Button(this, null, android.R.attr.borderlessButtonStyle);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        int pad = Math.round(10 * getResources().getDisplayMetrics().density);
+        b.setPadding(pad, 0, pad, 0);
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { d.dismiss(); action.run(); }
+        });
+        row.addView(b, new LinearLayout.LayoutParams(-2, -2));
     }
 }
