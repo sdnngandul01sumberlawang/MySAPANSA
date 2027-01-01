@@ -1,0 +1,19 @@
+{
+  "name": "mysapansa",
+  "productName": "MySAPANSA",
+  "version": "1.0.14",
+  "description": "Portal MySAPANSA SDN Ngandul 1",
+  "author": "SharkArt.evo <noreply@users.noreply.github.com>",
+  "homepage": "https://mysapansa.blogspot.com/",
+  "main": "main.js",
+  "scripts": { "dist": "electron-builder --publish never" },
+  "devDependencies": { "electron": "39.8.10", "electron-builder": "25.1.8" },
+  "build": {
+    "appId": "n1.mysapansa.sharkart.evo",
+    "files": ["main.js", "splash.html", "splash.png", "build/icon.png"],
+    "artifactName": "MySAPANSA-${version}-${os}-${arch}.${ext}",
+    "win": { "target": ["nsis", "portable"] },
+    "portable": { "artifactName": "MySAPANSA-${version}-portable.${ext}" },
+    "linux": { "target": ["deb", "AppImage"], "category": "Education" }
+  }
+}
