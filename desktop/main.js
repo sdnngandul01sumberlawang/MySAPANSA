@@ -35,12 +35,16 @@ app.whenReady().then(() => {
   win.webContents.once('did-fail-load', show);
   setTimeout(show, 12000);
 
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
+  const items = [
     { label: 'Kembali', accelerator: 'Alt+Left', click: () => win.webContents.navigationHistory.goBack() },
     { label: 'Refresh', accelerator: 'F5', click: () => win.loadURL(win.webContents.getURL() || HOME) },
     { label: 'Update', click: () => shell.openExternal(PAGE) },
     { label: 'Keluar', click: () => win.close() }
-  ]));
+  ];
+  // macOS hanya menampilkan menu yang bersubmenu, dan butuh menu Edit untuk salin/tempel.
+  Menu.setApplicationMenu(Menu.buildFromTemplate(process.platform === 'darwin'
+    ? [{ label: 'MySAPANSA', submenu: items }, { role: 'editMenu' }]
+    : items));
   win.on('close', (e) => {
     const answer = dialog.showMessageBoxSync(win, {
       message: 'Apakah Anda ingin keluar?', buttons: ['Keluar', 'Tidak'], cancelId: 1 });

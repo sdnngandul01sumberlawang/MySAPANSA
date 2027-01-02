@@ -28,6 +28,7 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setFitsSystemWindows(true);
         android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setFitsSystemWindows(true);
         root.addView(web);
         splash = new SplashView(this);
         root.addView(splash);
@@ -143,7 +144,7 @@ public class MainActivity extends Activity {
             web.stopLoading();
             if (failed) web.loadUrl(lastUrl); else web.reload();
         }});
-        button(row, d, "Update", new Runnable() { @Override public void run() { open(UPDATE_URL); } });
+        if (!Updater.fromStore(this)) button(row, d, "Update", new Runnable() { @Override public void run() { open(UPDATE_URL); } });
         row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         final boolean back = web.canGoBack();
         button(row, d, back ? "Kembali" : "Tidak", new Runnable() { @Override public void run() { if (back) web.goBack(); } });

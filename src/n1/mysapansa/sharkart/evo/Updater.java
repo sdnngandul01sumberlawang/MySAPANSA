@@ -26,8 +26,15 @@ final class Updater {
         String version, url;
     }
 
+    /** Versi Play Store tidak boleh memperbarui diri dari luar toko. */
+    static boolean fromStore(Context c) {
+        try { c.getAssets().open("playstore").close(); return true; }
+        catch (java.io.IOException e) { return false; }
+    }
+
     /** Mengakses jaringan: jangan dipanggil di thread utama. Null jika tidak ada update. */
     static Release check(Context c) {
+        if (fromStore(c)) return null;
         HttpURLConnection h = null;
         try {
             h = (HttpURLConnection) new URL(API).openConnection();
