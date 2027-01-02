@@ -19,14 +19,23 @@ jobs:
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/key.keystore"
           KEYSTORE="$RUNNER_TEMP/key.keystore" bash build.sh
+      - name: Build AAB
+        continue-on-error: true
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: KEYSTORE="$RUNNER_TEMP/key.keystore" bash build-aab.sh
       - uses: actions/upload-artifact@v4
-        with: { name: android, path: bin/MySAPANSA-*.apk }
+        with:
+          name: android
+          path: |
+            bin/MySAPANSA-*.apk
+            bin/MySAPANSA-*.aab
 
   desktop:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest]
+        os: [ubuntu-24.04, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     defaults:
       run: { shell: bash, working-directory: desktop }
@@ -34,7 +43,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm libarchive-tools
+      - env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
           cp ../assets/splash.png .
           V=$(sed -n 's/.*android:versionName="\([0-9.]*[0-9]\).*/\1/p' ../AndroidManifest.xml)
           npm ci
@@ -45,8 +58,42 @@ jobs:
           name: desktop-${{ runner.os }}
           path: |
             desktop/dist/*.exe
+            desktop/dist/*.msi
+            desktop/dist/*.zip
+            desktop/dist/*.dmg
+            desktop/dist/*.rpm
+            desktop/dist/*.pacman
+            desktop/dist/*.tar.gz
             desktop/dist/*.deb
             desktop/dist/*.AppImage
+
+  snap-flatpak:
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [snap, flatpak]
+    runs-on: ubuntu-24.04
+    defaults:
+      run: { working-directory: desktop }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - if: matrix.format == 'flatpak'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder elfutils
+          flatpak remote-add --user --if-not-exists flathub https://flathub.org/repo/flathub.flatpakrepo
+      - run: |
+          cp ../assets/splash.png .
+          V=$(sed -n 's/.*android:versionName="\([0-9.]*[0-9]\).*/\1/p' ../AndroidManifest.xml)
+          npm ci
+          npm version "$V" --no-git-tag-version --allow-same-version
+          npx electron-builder --linux ${{ matrix.format }} --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.format }}
+          path: desktop/dist/*.${{ matrix.format }}
 
   ios:
     runs-on: macos-15
@@ -69,7 +116,7 @@ jobs:
         with: { name: ios, path: ios/*.ipa }
 
   rilis:
-    needs: [android, desktop, ios]
+    needs: [android, desktop, snap-flatpak, ios]
     if: ${{ !cancelled() && needs.android.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     steps:
